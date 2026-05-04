@@ -13,6 +13,7 @@ body { font-family: Arial; margin:0; background:#f5f5f5; }
 
 h2 { text-align:center; }
 
+/* BOTONES */
 .btn {
     width:100%; padding:8px; margin:3px 0;
     font-size:13px; border:none; border-radius:6px;
@@ -185,6 +186,7 @@ let total = 0;
 fecha.innerText = new Date().toLocaleDateString();
 numBoleta.innerText = "N° " + contador;
 
+/* NAVEGACIÓN */
 function ir(p){
     document.querySelectorAll(".pantalla").forEach(d=>d.classList.remove("activa"));
     document.getElementById(p).classList.add("activa");
@@ -193,6 +195,7 @@ function ir(p){
     if(p==="historial") renderHistorial();
 }
 
+/* SELECT */
 function cargarSelect(lista=productos){
     producto.innerHTML="";
     lista.forEach(p=>{
@@ -210,25 +213,88 @@ function filtrar(){
     cargarSelect(f);
 }
 
+/* PRODUCTOS */
+function renderProductos(){
+    let html="";
+    productos.forEach((p,i)=>{
+        html+=`
+        <div class="card">
+        ${p.nombre} - $${p.precio}
+        <button class="btn-sec btn" onclick="editar(${i})">Editar</button>
+        <button class="btn-danger btn" onclick="eliminarProd(${i})">Eliminar</button>
+        </div>`;
+    });
+    listaProductos.innerHTML=html;
+    localStorage.setItem("productos", JSON.stringify(productos));
+}
+
+function agregarProducto(){
+    if(!nuevoNombre.value || !nuevoPrecio.value) return;
+
+    productos.push({
+        nombre: nuevoNombre.value,
+        precio: parseInt(nuevoPrecio.value)
+    });
+
+    nuevoNombre.value="";
+    nuevoPrecio.value="";
+
+    renderProductos();
+    cargarSelect();
+}
+
+function editar(i){
+    let n=prompt("Nombre", productos[i].nombre);
+    let p=prompt("Precio", productos[i].precio);
+
+    if(n) productos[i].nombre=n;
+    if(p) productos[i].precio=parseInt(p);
+
+    renderProductos();
+    cargarSelect();
+}
+
+function eliminarProd(i){
+    productos.splice(i,1);
+    renderProductos();
+    cargarSelect();
+}
+
+/* BOLETA */
 function agregar(){
     let prod=productos.find(p=>p.nombre===producto.value);
     let cant=parseInt(cantidad.value);
-    if(!cant) return;
+    if(!prod || !cant) return;
 
     let sub=prod.precio*cant;
 
     items.push({nombre:prod.nombre, cant, precio:prod.precio, total:sub});
 
-    tabla.innerHTML+=`
-    <tr>
-        <td>${prod.nombre}</td>
-        <td>${cant}</td>
-        <td>$${prod.precio}</td>
-        <td>$${sub}</td>
-        <td class="no-print"><button class="btn-danger btn" onclick="this.parentElement.parentElement.remove(); recalcular()">X</button></td>
-    </tr>`;
+    renderTabla();
+}
+
+function renderTabla(){
+    tabla.innerHTML="";
+
+    items.forEach((it,index)=>{
+        tabla.innerHTML+=`
+        <tr>
+            <td>${it.nombre}</td>
+            <td>${it.cant}</td>
+            <td>$${it.precio}</td>
+            <td>$${it.total}</td>
+            <td class="no-print">
+            <button class="btn-danger btn" onclick="eliminarItem(${index})">X</button>
+            </td>
+        </tr>`;
+    });
 
     recalcular();
+}
+
+function eliminarItem(i){
+    items.splice(i,1);
+    renderTabla();
 }
 
 function recalcular(){
@@ -237,6 +303,7 @@ function recalcular(){
     document.getElementById("total").innerText=total;
 }
 
+/* GUARDAR */
 function guardar(){
     let data = JSON.parse(localStorage.getItem("boletas")) || [];
 
@@ -256,6 +323,7 @@ function guardar(){
     alert("Guardada");
 }
 
+/* HISTORIAL */
 function renderHistorial(){
     let data = JSON.parse(localStorage.getItem("boletas")) || [];
     let html="";
@@ -277,6 +345,7 @@ function borrar(i){
     renderHistorial();
 }
 
+/* VER */
 function ver(i){
     let data = JSON.parse(localStorage.getItem("boletas"));
     let b = data[i];
@@ -314,6 +383,7 @@ function ver(i){
     ir("detalle");
 }
 
+/* IMPRIMIR */
 function imprimir(){
     let original = document.getElementById("ticket");
     let copia = original.cloneNode(true);
