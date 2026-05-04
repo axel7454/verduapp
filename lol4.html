@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verdulería</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #f5f5f5;
+}
+
+.pantalla { display:none; padding:10px; }
+.activa { display:block; }
+
+h2,h3 { text-align:center; }
+
+/* BOTONES */
+.btn {
+    width: 100%;
+    padding: 8px;
+    margin: 3px 0;
+    font-size: 13px;
+    border: none;
+    border-radius: 6px;
+    background: #2ecc71;
+    color: white;
+}
+
+.btn-sec { background:#3498db; }
+.btn-danger { background:#e74c3c; }
+
+input, select {
+    width: 100%;
+    padding: 8px;
+    margin: 3px 0;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+/* LISTA */
+.card {
+    background: white;
+    padding: 8px;
+    margin: 4px 0;
+    border-radius: 6px;
+}
+
+/* BOLETA */
+.ticket {
+    background: white;
+    padding: 10px;
+    border-radius: 6px;
+}
+
+.encabezado {
+    text-align: center;
+    border-bottom: 2px solid black;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 5px;
+    font-size: 12px;
+}
+
+.total {
+    text-align: right;
+    border-top: 2px solid black;
+}
+
+/* MENSAJE */
+.mensaje-grande {
+    text-align: center;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+/* PRINT */
+@page {
+    size: A4;
+    margin: 10mm;
+}
+
+@media print {
+
+    .no-print { display:none !important; }
+
+    body { background:white; }
+
+    .ticket {
+        width: 100%;
+        border: none;
+    }
+
+    .encabezado { text-align:left; }
+
+    thead { display: table-header-group; }
+
+    tr { page-break-inside: avoid; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div id="menu" class="pantalla activa">
+    <h2>Verdulería</h2>
+    <button class="btn" onclick="ir('boleta')">Crear Boleta</button>
+    <button class="btn" onclick="ir('productos')">Productos</button>
+    <button class="btn" onclick="ir('historial')">Historial</button>
+</div>
+
+<!-- BOLETA -->
+<div id="boleta" class="pantalla">
+<button class="btn no-print" onclick="ir('menu')">Volver</button>
+
+<div class="ticket" id="ticket">
+
+<div class="encabezado">
+<h3>VERDULERÍA "LOS 3 HERMANOS"</h3>
+<div style="font-size:12px">
+Av. 41 Nº 1481 - Santa Teresita<br>
+Tel: (02246) 421-783 / 420-999<br>
+Cel: 2246 555444
+</div>
+</div>
+
+<div>Cliente: <input id="cliente" class="no-print"></div>
+<div>Fecha: <span id="fecha"></span></div>
+
+<table>
+<thead>
+<tr>
+<th>Prod</th>
+<th>Cant</th>
+<th>Precio</th>
+<th>Total</th>
+<th class="no-print"></th>
+</tr>
+</thead>
+<tbody id="tabla"></tbody>
+</table>
+
+<div class="total">TOTAL: $<span id="total">0</span></div>
+
+</div>
+
+<div class="no-print">
+
+<input id="buscar" placeholder="Buscar..." onkeyup="filtrar()">
+<select id="producto"></select>
+<input type="number" id="cantidad" placeholder="Cantidad">
+
+<div class="mensaje-grande">
+no te olvides de los vacios que chistoso
+</div>
+
+<button class="btn" onclick="agregar()">Agregar</button>
+<button class="btn-sec btn" onclick="guardar()">Guardar</button>
+<button class="btn" onclick="imprimir()">Imprimir</button>
+
+</div>
+</div>
+
+<!-- PRODUCTOS -->
+<div id="productos" class="pantalla">
+<button class="btn" onclick="ir('menu')">Volver</button>
+
+<input id="nuevoNombre" placeholder="Nombre">
+<input id="nuevoPrecio" type="number" placeholder="Precio">
+<button class="btn" onclick="agregarProducto()">Agregar</button>
+
+<div id="listaProductos"></div>
+</div>
+
+<!-- HISTORIAL -->
+<div id="historial" class="pantalla">
+<button class="btn" onclick="ir('menu')">Volver</button>
+<div id="listaHistorial"></div>
+</div>
+
+<script>
+
+let productos = JSON.parse(localStorage.getItem("productos")) || [
+    {nombre:"Papa", precio:8000}
+];
+
+let items = [];
+let total = 0;
+
+fecha.innerText = new Date().toLocaleDateString();
+
+function ir(p){
+    document.querySelectorAll(".pantalla").forEach(d=>d.classList.remove("activa"));
+    document.getElementById(p).classList.add("activa");
+
+    if(p==="productos") renderProductos();
+    if(p==="historial") renderHistorial();
+}
+
+function cargarSelect(lista=productos){
+    producto.innerHTML="";
+    lista.forEach(p=>{
+        let o=document.createElement("option");
+        o.value=p.nombre;
+        o.text=p.nombre;
+        producto.appendChild(o);
+    });
+}
+cargarSelect();
+
+function filtrar(){
+    let t=buscar.value.toLowerCase();
+    let f=productos.filter(p=>p.nombre.toLowerCase().includes(t));
+    cargarSelect(f);
+}
+
+// PRODUCTOS
+function renderProductos(){
+    let html="";
+    productos.forEach((p,i)=>{
+        html+=`
+        <div class="card">
+        ${p.nombre} - $${p.precio}
+        <button class="btn-sec btn" onclick="editar(${i})">Editar</button>
+        <button class="btn-danger btn" onclick="eliminar(${i})">Eliminar</button>
+        </div>`;
+    });
+    listaProductos.innerHTML=html;
+    localStorage.setItem("productos", JSON.stringify(productos));
+}
+
+function agregarProducto(){
+    if(!nuevoNombre.value || !nuevoPrecio.value) return;
+    productos.push({nombre:nuevoNombre.value, precio:parseInt(nuevoPrecio.value)});
+    nuevoNombre.value=""; nuevoPrecio.value="";
+    renderProductos();
+    cargarSelect();
+}
+
+function editar(i){
+    let n=prompt("Nombre", productos[i].nombre);
+    let p=prompt("Precio", productos[i].precio);
+    if(n) productos[i].nombre=n;
+    if(p) productos[i].precio=parseInt(p);
+    renderProductos();
+    cargarSelect();
+}
+
+function eliminar(i){
+    productos.splice(i,1);
+    renderProductos();
+    cargarSelect();
+}
+
+// BOLETA
+function agregar(){
+    let prod=productos.find(p=>p.nombre===producto.value);
+    let cant=parseInt(cantidad.value);
+    if(!cant) return;
+
+    let sub=prod.precio*cant;
+
+    items.push({nombre:prod.nombre, cant, precio:prod.precio, total:sub});
+
+    tabla.innerHTML+=`
+    <tr>
+        <td>${prod.nombre}</td>
+        <td>${cant}</td>
+        <td>$${prod.precio}</td>
+        <td>$${sub}</td>
+        <td class="no-print"><button class="btn-danger btn" onclick="this.parentElement.parentElement.remove(); recalcular()">X</button></td>
+    </tr>`;
+
+    recalcular();
+}
+
+function recalcular(){
+    total=0;
+    items.forEach(i=> total+=i.total);
+    document.getElementById("total").innerText=total;
+}
+
+// GUARDAR
+function guardar(){
+    let data = JSON.parse(localStorage.getItem("boletas")) || [];
+
+    data.push({
+        cliente: cliente.value,
+        fecha: new Date().toLocaleDateString(),
+        items: items,
+        total: total
+    });
+
+    localStorage.setItem("boletas", JSON.stringify(data));
+    alert("Guardada");
+}
+
+// HISTORIAL
+function renderHistorial(){
+    let data = JSON.parse(localStorage.getItem("boletas")) || [];
+    let html="";
+    data.forEach((b,i)=>{
+        html+=`
+        <div class="card">
+        ${b.fecha} - ${b.cliente} - $${b.total}
+        <button class="btn-danger btn" onclick="borrar(${i})">Eliminar</button>
+        </div>`;
+    });
+    listaHistorial.innerHTML=html;
+}
+
+function borrar(i){
+    let data = JSON.parse(localStorage.getItem("boletas"));
+    data.splice(i,1);
+    localStorage.setItem("boletas", JSON.stringify(data));
+    renderHistorial();
+}
+
+// 🔥 IMPRIMIR CON COPIA
+function imprimir(){
+
+    let original = document.getElementById("ticket");
+    let copia = original.cloneNode(true);
+
+    copia.style.pageBreakBefore = "always";
+    copia.querySelector("h3").innerText += " (COPIA)";
+
+    document.body.appendChild(copia);
+
+    window.print();
+
+    copia.remove();
+}
+
+</script>
+
+</body>
+</html>
