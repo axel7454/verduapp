@@ -6,105 +6,83 @@
 <title>Verdulería</title>
 
 <style>
-body {
-    font-family: Arial;
-    margin: 0;
-    background: #f5f5f5;
-}
+body { font-family: Arial; margin:0; background:#f5f5f5; }
 
 .pantalla { display:none; padding:10px; }
 .activa { display:block; }
 
-h2,h3 { text-align:center; }
+h2 { text-align:center; }
 
-/* BOTONES */
 .btn {
-    width: 100%;
-    padding: 8px;
-    margin: 3px 0;
-    font-size: 13px;
-    border: none;
-    border-radius: 6px;
-    background: #2ecc71;
-    color: white;
+    width:100%; padding:8px; margin:3px 0;
+    font-size:13px; border:none; border-radius:6px;
+    background:#2ecc71; color:white;
 }
-
 .btn-sec { background:#3498db; }
 .btn-danger { background:#e74c3c; }
 
 input, select {
-    width: 100%;
-    padding: 8px;
-    margin: 3px 0;
-    border-radius: 5px;
-    border: 1px solid #ccc;
-}
-
-/* LISTA */
-.card {
-    background: white;
-    padding: 8px;
-    margin: 4px 0;
-    border-radius: 6px;
+    width:100%; padding:8px; margin:3px 0;
+    border-radius:5px; border:1px solid #ccc;
 }
 
 /* BOLETA */
 .ticket {
-    background: white;
-    padding: 10px;
-    border-radius: 6px;
+    background:white;
+    padding:10px;
+    border-radius:6px;
+    position:relative;
+}
+
+.numero {
+    position:absolute;
+    top:5px;
+    right:10px;
+    font-size:12px;
 }
 
 .encabezado {
-    text-align: center;
-    border-bottom: 2px solid black;
+    text-align:center;
+    border-bottom:2px solid black;
 }
 
 table {
-    width: 100%;
-    border-collapse: collapse;
+    width:100%;
+    border-collapse:collapse;
 }
 
 th, td {
-    border: 1px solid #ccc;
-    padding: 5px;
-    font-size: 12px;
+    border:1px solid #ccc;
+    padding:5px;
+    font-size:12px;
 }
 
 .total {
-    text-align: right;
-    border-top: 2px solid black;
+    text-align:right;
+    border-top:2px solid black;
 }
 
-/* MENSAJE */
+.card {
+    background:white;
+    padding:8px;
+    margin:4px 0;
+    border-radius:6px;
+}
+
 .mensaje-grande {
-    text-align: center;
-    font-size: 15px;
-    font-weight: bold;
+    text-align:center;
+    font-weight:bold;
 }
 
 /* PRINT */
-@page {
-    size: A4;
-    margin: 10mm;
-}
+@page { size:A4; margin:10mm; }
 
 @media print {
-
     .no-print { display:none !important; }
-
     body { background:white; }
-
-    .ticket {
-        width: 100%;
-        border: none;
-    }
-
     .encabezado { text-align:left; }
-
-    thead { display: table-header-group; }
-
-    tr { page-break-inside: avoid; }
+    thead { display:table-header-group; }
+    tr { page-break-inside:avoid; }
 }
 </style>
 </head>
@@ -113,10 +91,10 @@ th, td {
 
 <!-- MENU -->
 <div id="menu" class="pantalla activa">
-    <h2>Verdulería</h2>
-    <button class="btn" onclick="ir('boleta')">Crear Boleta</button>
-    <button class="btn" onclick="ir('productos')">Productos</button>
-    <button class="btn" onclick="ir('historial')">Historial</button>
+<h2>Verdulería</h2>
+<button class="btn" onclick="ir('boleta')">Crear Boleta</button>
+<button class="btn" onclick="ir('productos')">Productos</button>
+<button class="btn" onclick="ir('historial')">Historial</button>
 </div>
 
 <!-- BOLETA -->
@@ -124,6 +102,7 @@ th, td {
 <button class="btn no-print" onclick="ir('menu')">Volver</button>
 
 <div class="ticket" id="ticket">
+<div class="numero" id="numBoleta"></div>
 
 <div class="encabezado">
 <h3>VERDULERÍA "LOS 3 HERMANOS"</h3>
@@ -151,11 +130,9 @@ Cel: 2246 555444
 </table>
 
 <div class="total">TOTAL: $<span id="total">0</span></div>
-
 </div>
 
 <div class="no-print">
-
 <input id="buscar" placeholder="Buscar..." onkeyup="filtrar()">
 <select id="producto"></select>
 <input type="number" id="cantidad" placeholder="Cantidad">
@@ -167,7 +144,6 @@ no te olvides de los vacios que chistoso
 <button class="btn" onclick="agregar()">Agregar</button>
 <button class="btn-sec btn" onclick="guardar()">Guardar</button>
 <button class="btn" onclick="imprimir()">Imprimir</button>
-
 </div>
 </div>
 
@@ -188,16 +164,26 @@ no te olvides de los vacios que chistoso
 <div id="listaHistorial"></div>
 </div>
 
+<!-- DETALLE -->
+<div id="detalle" class="pantalla">
+<button class="btn" onclick="ir('historial')">Volver</button>
+<div id="detalleContenido"></div>
+<button class="btn" onclick="window.print()">Imprimir</button>
+</div>
+
 <script>
 
 let productos = JSON.parse(localStorage.getItem("productos")) || [
     {nombre:"Papa", precio:8000}
 ];
 
+let contador = parseInt(localStorage.getItem("contador")) || 1;
+
 let items = [];
 let total = 0;
 
 fecha.innerText = new Date().toLocaleDateString();
+numBoleta.innerText = "N° " + contador;
 
 function ir(p){
     document.querySelectorAll(".pantalla").forEach(d=>d.classList.remove("activa"));
@@ -224,45 +210,6 @@ function filtrar(){
     cargarSelect(f);
 }
 
-// PRODUCTOS
-function renderProductos(){
-    let html="";
-    productos.forEach((p,i)=>{
-        html+=`
-        <div class="card">
-        ${p.nombre} - $${p.precio}
-        <button class="btn-sec btn" onclick="editar(${i})">Editar</button>
-        <button class="btn-danger btn" onclick="eliminar(${i})">Eliminar</button>
-        </div>`;
-    });
-    listaProductos.innerHTML=html;
-    localStorage.setItem("productos", JSON.stringify(productos));
-}
-
-function agregarProducto(){
-    if(!nuevoNombre.value || !nuevoPrecio.value) return;
-    productos.push({nombre:nuevoNombre.value, precio:parseInt(nuevoPrecio.value)});
-    nuevoNombre.value=""; nuevoPrecio.value="";
-    renderProductos();
-    cargarSelect();
-}
-
-function editar(i){
-    let n=prompt("Nombre", productos[i].nombre);
-    let p=prompt("Precio", productos[i].precio);
-    if(n) productos[i].nombre=n;
-    if(p) productos[i].precio=parseInt(p);
-    renderProductos();
-    cargarSelect();
-}
-
-function eliminar(i){
-    productos.splice(i,1);
-    renderProductos();
-    cargarSelect();
-}
-
-// BOLETA
 function agregar(){
     let prod=productos.find(p=>p.nombre===producto.value);
     let cant=parseInt(cantidad.value);
@@ -290,11 +237,11 @@ function recalcular(){
     document.getElementById("total").innerText=total;
 }
 
-// GUARDAR
 function guardar(){
     let data = JSON.parse(localStorage.getItem("boletas")) || [];
 
     data.push({
+        numero: contador,
         cliente: cliente.value,
         fecha: new Date().toLocaleDateString(),
         items: items,
@@ -302,17 +249,21 @@ function guardar(){
     });
 
     localStorage.setItem("boletas", JSON.stringify(data));
+
+    contador++;
+    localStorage.setItem("contador", contador);
+
     alert("Guardada");
 }
 
-// HISTORIAL
 function renderHistorial(){
     let data = JSON.parse(localStorage.getItem("boletas")) || [];
     let html="";
     data.forEach((b,i)=>{
         html+=`
         <div class="card">
-        ${b.fecha} - ${b.cliente} - $${b.total}
+        N°${b.numero} - ${b.fecha} - ${b.cliente} - $${b.total}
+        <button class="btn-sec btn" onclick="ver(${i})">Ver</button>
         <button class="btn-danger btn" onclick="borrar(${i})">Eliminar</button>
         </div>`;
     });
@@ -326,14 +277,49 @@ function borrar(i){
     renderHistorial();
 }
 
-// 🔥 IMPRIMIR CON COPIA
-function imprimir(){
+function ver(i){
+    let data = JSON.parse(localStorage.getItem("boletas"));
+    let b = data[i];
 
+    let html = `
+    <div class="ticket">
+    <div class="numero">N° ${b.numero}</div>
+
+    <div class="encabezado">
+    <h3>VERDULERÍA "LOS 3 HERMANOS"</h3>
+    </div>
+
+    <div>Cliente: ${b.cliente}</div>
+    <div>Fecha: ${b.fecha}</div>
+
+    <table>
+    <tr><th>Prod</th><th>Cant</th><th>Precio</th><th>Total</th></tr>`;
+
+    b.items.forEach(it=>{
+        html += `
+        <tr>
+        <td>${it.nombre}</td>
+        <td>${it.cant}</td>
+        <td>$${it.precio}</td>
+        <td>$${it.total}</td>
+        </tr>`;
+    });
+
+    html += `
+    </table>
+    <div class="total">TOTAL: $${b.total}</div>
+    </div>`;
+
+    detalleContenido.innerHTML = html;
+    ir("detalle");
+}
+
+function imprimir(){
     let original = document.getElementById("ticket");
     let copia = original.cloneNode(true);
 
     copia.style.pageBreakBefore = "always";
-    copia.querySelector("h3").innerText += " (COPIA)";
+    copia.querySelector(".numero").innerText += " (COPIA)";
 
     document.body.appendChild(copia);
 
